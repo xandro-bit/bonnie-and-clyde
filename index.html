@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bonnie and Clyde</title>
+<meta name="description" content="Bonnie and Clyde — a single painting in a dark room. Scroll to watch the lily open, and close.">
+<meta name="theme-color" content="#0a0908">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bonnie and Clyde">
+<meta property="og:description" content="A single painting in a dark room. Scroll to watch the lily open, and close.">
+<meta property="og:image" content="frames/f-046.webp">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0908'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23c04a2a'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap">
+
+<link rel="preload" as="image" href="frames/f-001.webp">
+
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:#0a0908;
+    color:#b9b1a6;
+    font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ---------- the room ---------- */
+  /* warm spill from an unseen fixture above the painting */
+  .room{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(72vw 62vh at 50% 26%, rgba(214,178,132,.11), rgba(214,178,132,.045) 42%, transparent 72%),
+      radial-gradient(120vw 100vh at 50% 8%,  rgba(255,236,208,.05), transparent 62%),
+      #0a0908;
+  }
+  /* the light cone itself, barely there */
+  .beam{
+    position:fixed; left:50%; top:-16vh; z-index:0; pointer-events:none;
+    width:64vw; height:96vh; transform:translateX(-50%);
+    background:linear-gradient(to bottom, rgba(255,238,214,.055), rgba(255,238,214,.018) 46%, transparent 78%);
+    clip-path:polygon(41% 0, 59% 0, 92% 100%, 8% 100%);
+    filter:blur(28px);
+  }
+  /* vignette + wall grain */
+  .grain{
+    position:fixed; inset:0; z-index:3; pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity:.035; mix-blend-mode:overlay;
+  }
+  .vignette{
+    position:fixed; inset:0; z-index:2; pointer-events:none;
+    background:radial-gradient(88vw 88vh at 50% 42%, transparent 34%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.86) 100%);
+  }
+
+  /* ---------- the wall the piece hangs on ---------- */
+  .stage{position:relative; z-index:1; height:660vh}
+
+  .pane{
+    position:sticky; top:0; height:100svh; height:100vh;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:clamp(1.1rem,2.4vh,2rem);
+    padding:clamp(1.5rem,4vh,3rem) 1.25rem calc(clamp(1.5rem,4vh,3rem) + env(safe-area-inset-bottom));
+  }
+
+  .artwork{
+    position:relative;
+    width:min(80vw, 520px, 50vh);
+    aspect-ratio:820/1017;
+    /* lifted off the wall */
+    filter:drop-shadow(0 34px 46px rgba(0,0,0,.75)) drop-shadow(0 6px 14px rgba(0,0,0,.55));
+    opacity:0; transform:translateY(14px) scale(.985);
+    transition:opacity 1.6s cubic-bezier(.22,.61,.36,1), transform 1.6s cubic-bezier(.22,.61,.36,1);
+  }
+  .artwork.lit{opacity:1; transform:none}
+  .artwork canvas{display:block; width:100%; height:100%}
+
+  /* ---------- museum wall label ---------- */
+  .label{
+    text-align:center; max-width:34ch;
+    opacity:0; transform:translateY(8px);
+    transition:opacity 1.4s ease .55s, transform 1.4s ease .55s;
+  }
+  .artwork.lit ~ .label{opacity:1; transform:none}
+  .label .t{
+    font-size:clamp(1.05rem,2.4vw,1.4rem); font-weight:400; font-style:italic;
+    letter-spacing:.02em; color:#ded5c7; margin:0 0 .4rem;
+  }
+  .label .m{
+    margin:0; font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    font-size:clamp(.56rem,1.3vw,.66rem); letter-spacing:.24em; text-transform:uppercase;
+    color:#857c70; line-height:2;
+  }
+  .label .m span{white-space:nowrap}
+  .label .m i{font-style:normal; color:#5f594f; padding:0 .5em}
+
+  /* ---------- scroll cue ---------- */
+  .cue{
+    position:absolute; left:50%; transform:translateX(-50%);
+    bottom:calc(1.1rem + env(safe-area-inset-bottom));
+    font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    font-size:.56rem; letter-spacing:.34em; text-transform:uppercase; color:#857c70;
+    display:flex; flex-direction:column; align-items:center; gap:.55rem;
+    transition:opacity .7s ease; pointer-events:none;
+  }
+  .cue::after{content:""; width:1px; height:34px; background:linear-gradient(to bottom,#857c70,transparent); animation:drop 2.6s ease-in-out infinite}
+  .cue.gone{opacity:0}
+  @keyframes drop{0%,100%{transform:scaleY(.45);transform-origin:top;opacity:.35}50%{transform:scaleY(1);transform-origin:top;opacity:1}}
+
+  /* hairline progress, right edge */
+  .rail{position:fixed; z-index:4; right:0; top:0; width:1px; height:100vh; background:rgba(255,255,255,.05)}
+  .rail i{display:block; width:100%; height:0; background:linear-gradient(to bottom,rgba(214,178,132,.0),rgba(214,178,132,.55))}
+
+  /* ---------- coda ---------- */
+  .coda{
+    position:relative; z-index:1;
+    min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center;
+    padding:18vh 1.5rem calc(12vh + env(safe-area-inset-bottom));
+    gap:clamp(2.5rem,7vh,5rem);
+  }
+  .reveal{opacity:0; transform:translateY(18px); transition:opacity 1.8s ease, transform 1.8s cubic-bezier(.22,.61,.36,1)}
+  .reveal.in{opacity:1; transform:none}
+  .inscription{
+    margin:0; max-width:18ch;
+    font-size:clamp(1.6rem,5.6vw,3.1rem); font-weight:300; font-style:italic;
+    line-height:1.32; letter-spacing:.01em; color:#cfc5b6;
+  }
+  .inscription small{
+    display:block; margin-top:1.6rem;
+    font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    font-size:.55rem; letter-spacing:.3em; text-transform:uppercase; color:#8a8175; font-style:normal;
+  }
+  .colophon{
+    font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    font-size:.55rem; letter-spacing:.24em; text-transform:uppercase; color:#857c70;
+    line-height:2.2; margin:0;
+  }
+  .rule{width:44px; height:1px; background:#3a3630; border:0; margin:0}
+
+  .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  @media (max-width:640px){
+    .artwork{width:min(84vw, 46vh)}
+    .stage{height:560vh}
+  }
+
+  /* ---------- reduced motion: hang it still ---------- */
+  @media (prefers-reduced-motion:reduce){
+    .stage{height:auto}
+    .pane{position:static; height:auto; min-height:100vh}
+    .cue{display:none}
+    .artwork,.label,.reveal{opacity:1!important; transform:none!important; transition:none}
+    .cue::after{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="room"></div>
+<div class="beam"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+<div class="rail"><i id="railFill"></i></div>
+
+<main>
+  <section class="stage" id="stage">
+    <div class="pane">
+      <figure class="artwork" id="artwork">
+        <canvas id="c" role="img" aria-label="An oil painting of a tiger lily in a wooden frame. As you scroll, the bud splits and opens into full bloom, then the petals curl back and drop as the light behind it turns from afternoon to night."></canvas>
+      </figure>
+
+      <div class="label">
+        <p class="t">Bonnie and Clyde</p>
+        <!-- EDIT ME: artist / date / medium are placeholders — the signature on the
+             canvas is not legible at source resolution, so nothing is asserted here. -->
+        <p class="m">
+          <span>Artist unknown</span><i>·</i><span>n.d.</span><br>
+          <span>Oil on canvas, framed</span>
+        </p>
+      </div>
+
+      <div class="cue" id="cue">Scroll</div>
+    </div>
+  </section>
+
+  <section class="coda">
+    <p class="inscription reveal">
+      you being you makes me want to be me
+      <small>Inscribed on the stem</small>
+    </p>
+
+    <hr class="rule reveal">
+
+    <p class="colophon reveal">
+      Bonnie and Clyde<br>
+      One work, one room
+    </p>
+  </section>
+
+  <p class="sr">
+    The work shows a tiger lily rendered in heavy impasto against an abstract palette-knife
+    background. Over the course of the sequence the closed bud splits, opens to full bloom with
+    six recurved petals and raised anthers, then withers — petals curling and dropping — while the
+    background cools from warm ochre daylight to deep blue-black night. A brass plaque on the
+    frame reads “Bonnie and Clyde.”
+  </p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var FRAMES = 92;
+  var LEAD_IN = 0.05, LEAD_OUT = 0.06;   // hold the first / last frame at either end
+
+  var cv   = document.getElementById('c');
+  var ctx  = cv.getContext('2d', {alpha:false});
+  var art  = document.getElementById('artwork');
+  var stage= document.getElementById('stage');
+  var cue  = document.getElementById('cue');
+  var rail = document.getElementById('railFill');
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function src(i){ return 'frames/f-' + ('00'+(i+1)).slice(-3) + '.webp'; }
+  function ready(im){ return im && im.complete && im.naturalWidth > 0; }
+
+  var imgs = new Array(FRAMES);
+  var cur  = -1, lit = false;
+
+  for(var i=0;i<FRAMES;i++) imgs[i] = new Image();
+
+  /* --- staged preload: every 4th frame first so scrubbing works early,
+         then everything else. 6 in flight at a time. --- */
+  var queue = [], seen = {};
+  for(var s=0;s<FRAMES;s+=4){ queue.push(s); seen[s]=1; }
+  for(var t=0;t<FRAMES;t++){ if(!seen[t]) queue.push(t); }
+
+  var qi = 0, INFLIGHT = 6;
+  function pump(){
+    while(qi < queue.length && INFLIGHT > 0){
+      INFLIGHT--;
+      (function(idx){
+        var im = imgs[idx];
+        function done(){
+          INFLIGHT++;
+          if(idx === 0 && !lit){ lit = true; art.classList.add('lit'); }
+          cur = -1;            // a newer/closer frame may now be available
+          update();
+          pump();
+        }
+        im.onload = done;
+        im.onerror = done;
+        im.decoding = 'async';
+        im.src = src(idx);
+      })(queue[qi++]);
+    }
+  }
+
+  /* --- draw, falling back to the nearest frame that has actually loaded --- */
+  function draw(f){
+    var want = clamp(Math.round(f), 0, FRAMES-1);
+    var pick = -1;
+    if(ready(imgs[want])) pick = want;
+    else {
+      for(var d=1; d<FRAMES; d++){
+        if(want-d >= 0     && ready(imgs[want-d])){ pick = want-d; break; }
+        if(want+d < FRAMES && ready(imgs[want+d])){ pick = want+d; break; }
+      }
+    }
+    if(pick < 0 || pick === cur) return;
+    cur = pick;
+    ctx.drawImage(imgs[pick], 0, 0, cv.width, cv.height);
+  }
+
+  function sizeCanvas(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var r = cv.getBoundingClientRect();
+    if(!r.width) return;
+    var w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if(w === cv.width && h === cv.height) return;
+    cv.width = w; cv.height = h;
+    cur = -1;
+  }
+
+  function update(){
+    sizeCanvas();
+
+    var docH = document.documentElement.scrollHeight - window.innerHeight;
+    rail.style.height = (docH > 0 ? clamp(window.pageYOffset/docH, 0, 1) : 0) * 100 + 'vh';
+
+    if(reduce){ draw(Math.round((FRAMES-1) * 0.55)); return; }
+
+    // progress through the sticky section, in the section's own units
+    var top   = stage.offsetTop;
+    var track = stage.offsetHeight - window.innerHeight;   // sticky pane is 100vh tall
+    var raw   = track > 0 ? (window.pageYOffset - top) / track : 0;
+
+    var p = clamp((raw - LEAD_IN) / (1 - LEAD_IN - LEAD_OUT), 0, 1);
+    draw(p * (FRAMES-1));
+
+    cue.classList.toggle('gone', raw > 0.015);
+  }
+
+  var ticking = false;
+  function onScroll(){
+    if(ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){ ticking = false; update(); });
+  }
+
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', function(){ cur = -1; update(); });
+  window.addEventListener('orientationchange', function(){ cur = -1; setTimeout(update, 250); });
+
+  /* The first layout can be zero-height (page restored from bfcache, opened in a
+     background tab, fonts still blocking). Watch the element instead of trusting
+     one measurement at startup, so the canvas is sized the moment it has a size. */
+  if('ResizeObserver' in window){
+    new ResizeObserver(function(){ cur = -1; update(); }).observe(art);
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden){ cur = -1; update(); }
+  });
+
+  pump();
+  update();
+
+  /* --- coda fade-ins --- */
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, {threshold:.35});
+    Array.prototype.forEach.call(document.querySelectorAll('.reveal'), function(n){ io.observe(n); });
+  } else {
+    Array.prototype.forEach.call(document.querySelectorAll('.reveal'), function(n){ n.classList.add('in'); });
+  }
+
+  // safety: if the first frame somehow never fires onload, still light the wall
+  setTimeout(function(){ if(!lit){ lit = true; art.classList.add('lit'); } }, 2500);
+})();
+</script>
+</body>
+</html>
