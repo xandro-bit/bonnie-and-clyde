@@ -2,7 +2,7 @@
 
 A single painting in a dark room. Scroll, and the lily opens — then closes.
 
-The page is a scroll-scrubbed frame sequence: 92 stills lifted from a 15-second video of
+The page is a scroll-scrubbed frame sequence: 150 stills lifted from a 15-second video of
 the work, redrawn to a `<canvas>` as you scroll. No video element, no autoplay, no controls —
 scroll position *is* the playhead, so the viewer sets the pace the way they would walking
 up to a canvas and standing there.
@@ -11,13 +11,13 @@ up to a canvas and standing there.
 
 ```
 index.html        the whole thing — markup, styles, and scrubber in one file
-frames/           f-001.webp … f-092.webp, 820×1017, ~6.1 MB total
+frames/           f-001.webp … f-150.webp, 660×819, ~7.1 MB total
 .nojekyll         serve frames/ untouched on GitHub Pages
 ```
 
 ## How it works
 
-- `.stage` is 660vh tall; the `.pane` inside it is `position: sticky`, so the painting holds
+- `.stage` is 760vh tall; the `.pane` inside it is `position: sticky`, so the painting holds
   still while the page scrolls past it.
 - Scroll progress through that section maps to a frame index, with a short hold at either end
   (`LEAD_IN` / `LEAD_OUT`) so the first and last states get a beat to themselves.
@@ -30,17 +30,27 @@ frames/           f-001.webp … f-092.webp, 820×1017, ~6.1 MB total
 - `prefers-reduced-motion` collapses the tall scroll section and hangs the painting as a single
   still image.
 
-## Editing the wall label
+## Notes on smoothness
 
-The signature on the canvas isn't legible at source resolution, so nothing is asserted about
-authorship. The label in `index.html` reads:
+Three things govern how the scrub feels, and only one of them is paint cost:
 
-```html
-<span>Artist unknown</span><i>·</i><span>n.d.</span>
-<span>Oil on canvas, framed</span>
-```
+- **Sampling density.** 460 source frames sampled down to 150 gives ~10 fps of motion. An
+  earlier cut used 92 frames (~6 fps) and read as steppy — the sequence simply didn't have
+  enough intermediate states, no matter how fast it drew.
+- **Easing.** A mouse-wheel notch moves the page ~100px, which is roughly 3 frames at once.
+  Drawing the scroll position directly makes the bloom lurch once per notch, so the shown
+  frame eases toward the target instead (`shown += (target - shown) * 0.22`). One notch then
+  plays out over ~10 animation frames instead of snapping.
+- **Paint cost.** Measured at ~6 ms/frame, so it was never the bottleneck — but two things were
+  charging rent for nothing. A `drop-shadow()` filter on the artwork is recomputed from the
+  element's pixels on every canvas redraw, so the shadow moved to `box-shadow` on the canvas
+  box, which comes off the border-box and stays cached. And the grain overlay's
+  `mix-blend-mode: overlay` forced a full-viewport re-blend per frame; it is now a plain
+  low-opacity layer. The four static overlays are promoted with `translateZ(0)` so a canvas
+  repaint never re-rasterises them.
 
-Replace those with real credits when you have them.
+Frame budget is bounded by decoded bitmap, not download size — every frame stays resident as an
+`Image`. At 660×819 that is ~2.2 MB each, ~309 MB for the sequence.
 
 ## Local preview
 

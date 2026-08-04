@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Bonnie and Clyde">
 <meta property="og:description" content="A single painting in a dark room. Scroll to watch the lily open, and close.">
-<meta property="og:image" content="frames/f-046.webp">
+<meta property="og:image" content="frames/f-081.webp">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0908'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23c04a2a'/%3E%3C/svg%3E">
@@ -54,15 +54,19 @@
   .grain{
     position:fixed; inset:0; z-index:3; pointer-events:none;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    opacity:.035; mix-blend-mode:overlay;
+    opacity:.03;
   }
   .vignette{
     position:fixed; inset:0; z-index:2; pointer-events:none;
     background:radial-gradient(88vw 88vh at 50% 42%, transparent 34%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.86) 100%);
   }
+  /* Promote the four static layers so a canvas repaint never re-rasterises them.
+     Without this, every scrubbed frame dirties the full-viewport overlays above it. */
+  .room,.beam,.vignette,.grain{transform:translateZ(0)}
 
   /* ---------- the wall the piece hangs on ---------- */
-  .stage{position:relative; z-index:1; height:660vh}
+  /* Longer track = less of the bloom per wheel notch, so the motion reads calmer. */
+  .stage{position:relative; z-index:1; height:760vh}
 
   .pane{
     position:sticky; top:0; height:100svh; height:100vh;
@@ -74,33 +78,30 @@
   .artwork{
     position:relative;
     width:min(80vw, 520px, 50vh);
-    aspect-ratio:820/1017;
-    /* lifted off the wall */
-    filter:drop-shadow(0 34px 46px rgba(0,0,0,.75)) drop-shadow(0 6px 14px rgba(0,0,0,.55));
+    aspect-ratio:660/819;
     opacity:0; transform:translateY(14px) scale(.985);
     transition:opacity 1.6s cubic-bezier(.22,.61,.36,1), transform 1.6s cubic-bezier(.22,.61,.36,1);
   }
   .artwork.lit{opacity:1; transform:none}
-  .artwork canvas{display:block; width:100%; height:100%}
+  /* Shadow lives on the canvas box, not as a filter on the parent. A drop-shadow()
+     filter is recomputed from the element's pixels every time the canvas is redrawn;
+     box-shadow comes off the border-box and stays cached through the whole scrub. */
+  .artwork canvas{
+    display:block; width:100%; height:100%;
+    box-shadow:0 34px 46px rgba(0,0,0,.75), 0 6px 14px rgba(0,0,0,.55);
+  }
 
-  /* ---------- museum wall label ---------- */
+  /* ---------- wall label ---------- */
   .label{
-    text-align:center; max-width:34ch;
+    text-align:center; max-width:27ch;
     opacity:0; transform:translateY(8px);
     transition:opacity 1.4s ease .55s, transform 1.4s ease .55s;
   }
   .artwork.lit ~ .label{opacity:1; transform:none}
-  .label .t{
-    font-size:clamp(1.05rem,2.4vw,1.4rem); font-weight:400; font-style:italic;
-    letter-spacing:.02em; color:#ded5c7; margin:0 0 .4rem;
+  .label p{
+    margin:0; font-size:clamp(1rem,2.3vw,1.32rem); font-weight:400; font-style:italic;
+    letter-spacing:.015em; line-height:1.55; color:#ded5c7;
   }
-  .label .m{
-    margin:0; font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
-    font-size:clamp(.56rem,1.3vw,.66rem); letter-spacing:.24em; text-transform:uppercase;
-    color:#857c70; line-height:2;
-  }
-  .label .m span{white-space:nowrap}
-  .label .m i{font-style:normal; color:#5f594f; padding:0 .5em}
 
   /* ---------- scroll cue ---------- */
   .cue{
@@ -119,38 +120,11 @@
   .rail{position:fixed; z-index:4; right:0; top:0; width:1px; height:100vh; background:rgba(255,255,255,.05)}
   .rail i{display:block; width:100%; height:0; background:linear-gradient(to bottom,rgba(214,178,132,.0),rgba(214,178,132,.55))}
 
-  /* ---------- coda ---------- */
-  .coda{
-    position:relative; z-index:1;
-    min-height:100vh; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; text-align:center;
-    padding:18vh 1.5rem calc(12vh + env(safe-area-inset-bottom));
-    gap:clamp(2.5rem,7vh,5rem);
-  }
-  .reveal{opacity:0; transform:translateY(18px); transition:opacity 1.8s ease, transform 1.8s cubic-bezier(.22,.61,.36,1)}
-  .reveal.in{opacity:1; transform:none}
-  .inscription{
-    margin:0; max-width:18ch;
-    font-size:clamp(1.6rem,5.6vw,3.1rem); font-weight:300; font-style:italic;
-    line-height:1.32; letter-spacing:.01em; color:#cfc5b6;
-  }
-  .inscription small{
-    display:block; margin-top:1.6rem;
-    font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
-    font-size:.55rem; letter-spacing:.3em; text-transform:uppercase; color:#8a8175; font-style:normal;
-  }
-  .colophon{
-    font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
-    font-size:.55rem; letter-spacing:.24em; text-transform:uppercase; color:#857c70;
-    line-height:2.2; margin:0;
-  }
-  .rule{width:44px; height:1px; background:#3a3630; border:0; margin:0}
-
   .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
   @media (max-width:640px){
     .artwork{width:min(84vw, 46vh)}
-    .stage{height:560vh}
+    .stage{height:640vh}
   }
 
   /* ---------- reduced motion: hang it still ---------- */
@@ -158,7 +132,7 @@
     .stage{height:auto}
     .pane{position:static; height:auto; min-height:100vh}
     .cue{display:none}
-    .artwork,.label,.reveal{opacity:1!important; transform:none!important; transition:none}
+    .artwork,.label{opacity:1!important; transform:none!important; transition:none}
     .cue::after{animation:none}
   }
 </style>
@@ -179,31 +153,11 @@
       </figure>
 
       <div class="label">
-        <p class="t">Bonnie and Clyde</p>
-        <!-- EDIT ME: artist / date / medium are placeholders — the signature on the
-             canvas is not legible at source resolution, so nothing is asserted here. -->
-        <p class="m">
-          <span>Artist unknown</span><i>·</i><span>n.d.</span><br>
-          <span>Oil on canvas, framed</span>
-        </p>
+        <p>What a privilege it is to be a witness of your existence.</p>
       </div>
 
       <div class="cue" id="cue">Scroll</div>
     </div>
-  </section>
-
-  <section class="coda">
-    <p class="inscription reveal">
-      you being you makes me want to be me
-      <small>Inscribed on the stem</small>
-    </p>
-
-    <hr class="rule reveal">
-
-    <p class="colophon reveal">
-      Bonnie and Clyde<br>
-      One work, one room
-    </p>
   </section>
 
   <p class="sr">
@@ -219,7 +173,7 @@
 (function(){
   "use strict";
 
-  var FRAMES = 92;
+  var FRAMES = 150;
   var LEAD_IN = 0.05, LEAD_OUT = 0.06;   // hold the first / last frame at either end
 
   var cv   = document.getElementById('c');
@@ -307,9 +261,26 @@
     var raw   = track > 0 ? (window.pageYOffset - top) / track : 0;
 
     var p = clamp((raw - LEAD_IN) / (1 - LEAD_IN - LEAD_OUT), 0, 1);
-    draw(p * (FRAMES-1));
+    target = p * (FRAMES-1);
+    glide();
 
     cue.classList.toggle('gone', raw > 0.015);
+  }
+
+  /* A wheel notch moves the page ~100px, which is several frames at once — snapping
+     straight to the scroll position makes the bloom lurch. Instead ease the shown
+     frame toward the scroll target, so a discrete wheel step plays out as motion. */
+  var target = 0, shown = 0, gliding = false;
+  function glide(){
+    if(gliding) return;
+    gliding = true;
+    requestAnimationFrame(function step(){
+      var gap = target - shown;
+      if(Math.abs(gap) < 0.25){ shown = target; draw(shown); gliding = false; return; }
+      shown += gap * 0.22;
+      draw(shown);
+      requestAnimationFrame(step);
+    });
   }
 
   var ticking = false;
@@ -335,16 +306,6 @@
 
   pump();
   update();
-
-  /* --- coda fade-ins --- */
-  if('IntersectionObserver' in window){
-    var io = new IntersectionObserver(function(es){
-      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, {threshold:.35});
-    Array.prototype.forEach.call(document.querySelectorAll('.reveal'), function(n){ io.observe(n); });
-  } else {
-    Array.prototype.forEach.call(document.querySelectorAll('.reveal'), function(n){ n.classList.add('in'); });
-  }
 
   // safety: if the first frame somehow never fires onload, still light the wall
   setTimeout(function(){ if(!lit){ lit = true; art.classList.add('lit'); } }, 2500);
